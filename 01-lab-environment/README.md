@@ -31,8 +31,8 @@ Establish and validate the Windows telemetry pipeline required for detection rea
 
 ```mermaid
 flowchart TD
-    A[Windows Endpoint] --> B[Windows Security]
-    A --> C[Sysmon]
+    A[Windows Endpoint] --> B[Windows Security Event ID 4688]
+    A --> C[Sysmon Event ID 1]
     B --> D[Splunk Universal Forwarder]
     C --> D
     D -->|TCP 9997| E[Splunk Enterprise]
@@ -42,23 +42,35 @@ flowchart TD
     F --> I[Ingestion Latency]
 ```
 
-## 1. Splunk Enterprise Availability
+## 1. Windows Service Validation
 
-The native Splunk Enterprise installation was started on macOS and access to Splunk Web was successfully established.
+The Splunk Universal Forwarder and Sysmon services were inspected to establish their operational status.
+
+The initial forwarding destination was inactive and required further connectivity validation.
+
+![Windows service validation](evidence/01_service_validation_initial_forwarder_state.webp)
+
+**Figure 1:** Windows service validation and initial forwarding destination status.
+
+## 2. Splunk Enterprise Availability
+
+The native Splunk Enterprise installation was started on macOS.
+
+Access to Splunk Web was successfully established.
 
 ![Splunk Enterprise availability](evidence/01_splunk_web_availability.webp)
 
-**Figure 1:** Successful access to the Splunk Enterprise web interface.
+**Figure 2:** Splunk Enterprise web interface availability.
 
-## 2. Receiving Port Configuration
+## 3. Receiving Port Configuration
 
 Splunk receiving was enabled on TCP port 9997 to accept forwarded Windows telemetry.
 
 ![Splunk receiving port](evidence/02_splunk_receiving_port_9997.webp)
 
-**Figure 2:** TCP port 9997 enabled for incoming telemetry.
+**Figure 3:** Splunk receiving port configuration.
 
-## 3. Network Connectivity and Forwarding
+## 4. Network Connectivity and Forwarding
 
 Connectivity between the Windows endpoint and the Splunk receiver was validated using PowerShell.
 
@@ -72,7 +84,7 @@ Observed result:
 TcpTestSucceeded : True
 ```
 
-The forwarding destination was verified using:
+The forwarding destination was subsequently verified using:
 
 ```powershell
 & "C:\Program Files\SplunkUniversalForwarder\bin\splunk.exe" list forward-server
@@ -86,31 +98,31 @@ Verified active destination:
 
 The initial inactive forwarding state was resolved after establishing receiver availability and restoring the forwarding destination.
 
-## 4. Live Windows Telemetry Ingestion
+## 5. Live Windows Telemetry Ingestion
 
-The following SPL query was used to inspect incoming Windows telemetry.
+Live Windows telemetry was successfully indexed in Splunk.
 
-```spl
-index=windows
-| stats count by host source sourcetype EventCode
-| sort - count
-```
+Historical training datasets were excluded from the live telemetry validation.
 
-![Live Windows telemetry ingestion](evidence/03_live_windows_telemetry_ingestion.webp)
+![Live Windows telemetry](evidence/03_live_windows_telemetry_ingestion.webp)
 
-**Figure 3:** Live Windows telemetry indexed from WIN-SOC.
+**Figure 4:** Successful ingestion of live Windows telemetry.
 
-## Observed Telemetry
+## 6. Local Sysmon Telemetry
 
-| Event ID | Description | Count |
-|---|---|---:|
-| 4688 | Process creation | 76 |
-| 4624 | Successful logon | 6 |
-| 4672 | Special privileges assigned to new logon | 6 |
-| Other events | System and Application events | 14 |
-| Total | Windows events | 102 |
+Local Sysmon events were inspected to confirm telemetry availability at the Windows endpoint.
 
-The results confirmed successful ingestion of Windows Security, System and Application events.
+![Local Sysmon events](evidence/05_local_sysmon_events.webp)
+
+**Figure 5:** Sysmon event availability at the endpoint.
+
+## 7. Sysmon Input Configuration
+
+The Splunk Universal Forwarder input configuration was inspected to validate Sysmon event collection.
+
+![Sysmon input configuration](evidence/06_sysmon_input_configuration.webp)
+
+**Figure 6:** Sysmon Operational event collection configuration.
 
 ## Required Telemetry Sources
 
@@ -119,27 +131,25 @@ The results confirmed successful ingestion of Windows Security, System and Appli
 | Windows Security | 4688 | Process creation auditing |
 | Sysmon Operational | 1 | Detailed process creation telemetry |
 
-Detailed validation of both process creation sources is covered in subsequent project sections.
-
 ## Verified Outcome
 
-* Splunk Enterprise was accessible.
-* TCP port 9997 was enabled.
+* Splunk Enterprise was operational.
 * Windows endpoint connectivity was established.
-* The forwarding destination was confirmed active during the exercise.
+* The forwarding destination was confirmed active.
 * Live Windows telemetry was successfully indexed.
-* Windows Security Event ID 4688 was available for subsequent validation.
+* Local Sysmon telemetry was available.
+* The telemetry pipeline supported subsequent process creation validation.
 
 ## Security Significance
 
-Reliable detection engineering begins with a functional telemetry pipeline.
+Detection reliability depends on the availability and integrity of the underlying telemetry pipeline.
 
-Validating receiver availability, network connectivity and event ingestion establishes the foundation for assessing telemetry completeness and detection readiness.
+Validating endpoint services, network connectivity, receiver configuration and event ingestion establishes the foundation for reliable detection engineering.
 
 ## Evidence Gaps and Limitations
 
-* Screenshots of the successful TCP connectivity test and final active forwarding destination are not included in this evidence collection.
-* Sysmon service status and input configuration are not independently demonstrated by the three included screenshots.
+* Separate screenshots of the successful TCP connectivity test and final active forwarding destination are not included.
+* The initial forwarding screenshot records the inactive state.
 * The environment consists of a single Windows endpoint.
 * Production ingestion capacity was not evaluated.
 * High availability and forwarding redundancy were not tested.
@@ -148,7 +158,7 @@ Validating receiver availability, network connectivity and event ingestion estab
 
 **PASS**
 
-The Windows telemetry pipeline was operational and suitable for subsequent controlled telemetry validation.
+The laboratory telemetry pipeline was operational and suitable for controlled detection readiness testing.
 
 ## Navigation
 
